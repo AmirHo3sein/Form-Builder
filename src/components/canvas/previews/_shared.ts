@@ -38,7 +38,31 @@ export function useFieldPreview(props: PreviewProps) {
     firstError: computed(() => props.errors?.[0] ?? ''),
     /** Value shown in the control: live value in live mode, schema default in editor mode */
     current: computed(() => (props.live ? props.value : s.value.default)),
+    /** 'top' (default, stacked) or 'left' (label beside the control) */
+    labelPosition: computed<LabelPosition>(() => (s.value.labelPosition === 'left' ? 'left' : 'top')),
   }
+}
+
+export type LabelPosition = 'top' | 'left'
+
+/**
+ * Outer wrapper class for a field preview's {label, control, description,
+ * error} stack. 'top' (default) stacks everything vertically, unchanged
+ * from the original single-column layout. 'left' places the label in a
+ * fixed-width column beside the control.
+ */
+export function fieldWrapperClass(position: LabelPosition): string {
+  return position === 'left' ? 'flex items-start gap-3' : 'space-y-1'
+}
+
+/** Label element class for the given position — a shrink-proof column when 'left'. */
+export function fieldLabelClass(position: LabelPosition): string {
+  return position === 'left' ? 'w-32 shrink-0 pt-1.5' : ''
+}
+
+/** Wraps the control + description + error block; only meaningful for 'left' (needs to fill the remaining width). */
+export function fieldBodyClass(position: LabelPosition): string {
+  return position === 'left' ? 'min-w-0 flex-1 space-y-1' : 'space-y-1'
 }
 
 /** Style of the bordered input row container */

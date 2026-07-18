@@ -133,6 +133,15 @@ export function layout(...extra: ConfigField[]): ConfigSection {
         label: 'Shrink element',
         info: 'Element takes only its natural width instead of stretching to fill its column.',
       },
+      {
+        key: 'labelPosition',
+        type: 'radiogroup',
+        label: 'Label position',
+        options: [
+          { value: '', label: 'Top' },
+          { value: 'left', label: 'Left' },
+        ],
+      },
       ...extra,
     ],
   }

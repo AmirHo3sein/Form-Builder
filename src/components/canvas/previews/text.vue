@@ -8,6 +8,9 @@ import {
   mutedStyle,
   labelStyle,
   errorStyle,
+  fieldWrapperClass,
+  fieldLabelClass,
+  fieldBodyClass,
   type PreviewProps,
 } from './_shared'
 
@@ -29,6 +32,7 @@ const {
   readonly,
   firstError,
   current,
+  labelPosition,
 } = useFieldPreview(props)
 
 /** Also serves email / number / password / url previews (they delegate here) */
@@ -55,9 +59,14 @@ function onInput(e: Event) {
 </script>
 
 <template>
-  <div :class="[!live && 'pointer-events-none select-none', disabled && 'opacity-60']">
-    <div v-if="before" class="mb-1" :style="mutedStyle">{{ before }}</div>
-    <label v-if="label" class="mb-1 flex items-center gap-1.5 font-medium" :style="labelStyle">
+  <div
+    :class="[
+      !live && 'pointer-events-none select-none',
+      disabled && 'opacity-60',
+      fieldWrapperClass(labelPosition),
+    ]"
+  >
+    <label v-if="label" class="flex items-center gap-1.5 font-medium" :class="fieldLabelClass(labelPosition)" :style="labelStyle">
       <span>{{ label }}</span>
       <span
         v-if="info"
@@ -67,33 +76,37 @@ function onInput(e: Event) {
         >?</span
       >
     </label>
-    <div v-if="between" class="mb-1" :style="mutedStyle">{{ between }}</div>
 
-    <div class="vf-row flex items-stretch overflow-hidden" :style="rowStyles">
-      <span v-if="addonBefore" class="flex shrink-0 items-center px-2.5" :style="addonStyle">
-        {{ addonBefore }}
-      </span>
-      <input
-        :type="inputType"
-        class="w-full min-w-0 flex-1 bg-transparent outline-none"
-        :style="controlStyle"
-        :placeholder="placeholder || undefined"
-        :value="text"
-        :readonly="readonly"
-        :disabled="disabled"
-        :id="typeof s.id === 'string' ? s.id : undefined"
-        :autocomplete="typeof s.autocomplete === 'string' ? s.autocomplete : undefined"
-        :tabindex="live ? undefined : -1"
-        @input="onInput"
-      />
-      <span v-if="addonAfter" class="flex shrink-0 items-center px-2.5" :style="addonStyle">
-        {{ addonAfter }}
-      </span>
+    <div :class="fieldBodyClass(labelPosition)">
+      <div v-if="before" :style="mutedStyle">{{ before }}</div>
+      <div v-if="between" :style="mutedStyle">{{ between }}</div>
+
+      <div class="vf-row flex items-stretch overflow-hidden" :style="rowStyles">
+        <span v-if="addonBefore" class="flex shrink-0 items-center px-2.5" :style="addonStyle">
+          {{ addonBefore }}
+        </span>
+        <input
+          :type="inputType"
+          class="w-full min-w-0 flex-1 bg-transparent outline-none"
+          :style="controlStyle"
+          :placeholder="placeholder || undefined"
+          :value="text"
+          :readonly="readonly"
+          :disabled="disabled"
+          :id="typeof s.id === 'string' ? s.id : undefined"
+          :autocomplete="typeof s.autocomplete === 'string' ? s.autocomplete : undefined"
+          :tabindex="live ? undefined : -1"
+          @input="onInput"
+        />
+        <span v-if="addonAfter" class="flex shrink-0 items-center px-2.5" :style="addonStyle">
+          {{ addonAfter }}
+        </span>
+      </div>
+
+      <div v-if="after" :style="mutedStyle">{{ after }}</div>
+      <div v-if="description" :style="mutedStyle">{{ description }}</div>
+      <div v-if="firstError" :style="errorStyle">{{ firstError }}</div>
     </div>
-
-    <div v-if="after" class="mt-1" :style="mutedStyle">{{ after }}</div>
-    <div v-if="description" class="mt-1" :style="mutedStyle">{{ description }}</div>
-    <div v-if="firstError" class="mt-1" :style="errorStyle">{{ firstError }}</div>
   </div>
 </template>
 
