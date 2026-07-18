@@ -1,0 +1,46 @@
+<script setup lang="ts">
+import { computed, defineAsyncComponent } from 'vue'
+import type { BuilderElement } from '@/types'
+
+const FormRenderer = defineAsyncComponent(() => import('../FormRenderer.vue'))
+
+const props = defineProps<{
+  element: BuilderElement
+  live: boolean
+  value?: unknown
+  errors?: string[]
+  data?: Record<string, unknown>
+  allErrors?: Record<string, string[]>
+}>()
+
+const emit = defineEmits<{
+  (e: 'update:value', value: unknown): void
+  (e: 'update', name: string, value: unknown): void
+}>()
+
+const children = computed(() => props.element.children ?? [])
+
+function onChildUpdate(name: string, value: unknown) {
+  emit('update', name, value)
+}
+</script>
+
+<template>
+  <div>
+    <div
+      v-if="!live && children.length === 0"
+      class="rounded-md border border-dashed px-3 py-6 text-center text-[13px]"
+      :style="{ borderColor: 'var(--vf-gray-300)', color: 'var(--vf-color-muted)' }"
+    >
+      Drop elements here
+    </div>
+    <FormRenderer
+      v-else
+      :elements="children"
+      :live="live"
+      :data="data ?? {}"
+      :errors="allErrors ?? {}"
+      @update="onChildUpdate"
+    />
+  </div>
+</template>
