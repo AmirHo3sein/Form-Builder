@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, ref } from 'vue'
 import type { BuilderElement } from '@/types'
 import { useBuilderStore } from '@/stores/builder'
 import { schemaStr } from './_date'
+import { fieldWrapperClass, fieldLabelClass, fieldBodyClass } from './_shared'
 
 const props = defineProps<{
   element: BuilderElement
@@ -22,6 +23,7 @@ const labelText = computed(
 )
 const disabled = computed(() => s.value.disabled === true)
 const accept = computed(() => str('accept') || 'image/*')
+const labelPosition = computed<'top' | 'left'>(() => (s.value.labelPosition === 'left' ? 'left' : 'top'))
 
 const files = computed<File[]>(() =>
   Array.isArray(props.value) ? props.value.filter((f): f is File => f instanceof File) : [],
@@ -79,70 +81,72 @@ function removeAt(index: number) {
 </script>
 
 <template>
-  <div :class="disabled ? 'opacity-70' : ''">
-    <div v-if="str('before')" class="mb-1 text-[13px]" style="color: var(--vf-color-muted)">{{ str('before') }}</div>
+  <div :class="[disabled ? 'opacity-70' : '', fieldWrapperClass(labelPosition)]">
+    <div v-if="str('before')" class="text-[13px]" style="color: var(--vf-color-muted)">{{ str('before') }}</div>
 
-    <label v-if="labelText" class="mb-1 flex items-center gap-1 text-[14px] font-medium" style="color: var(--vf-color-input)">
+    <label v-if="labelText" class="flex items-center gap-1 text-[14px] font-medium" :class="fieldLabelClass(labelPosition)" style="color: var(--vf-color-input)">
       {{ labelText }}
       <span v-if="str('info')" :title="str('info')" class="inline-flex cursor-help" style="color: var(--vf-color-muted)">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="h-3.5 w-3.5"><circle cx="12" cy="12" r="10" /><path d="M12 16v-4M12 8h.01" /></svg>
       </span>
     </label>
 
-    <div v-if="str('between')" class="mb-1 text-[13px]" style="color: var(--vf-color-muted)">{{ str('between') }}</div>
+    <div :class="fieldBodyClass(labelPosition)">
+      <div v-if="str('between')" class="text-[13px]" style="color: var(--vf-color-muted)">{{ str('between') }}</div>
 
-    <input
-      v-if="live"
-      ref="inputEl"
-      type="file"
-      class="hidden"
-      multiple
-      :accept="accept"
-      :disabled="disabled"
-      @change="onChange"
-    />
+      <input
+        v-if="live"
+        ref="inputEl"
+        type="file"
+        class="hidden"
+        multiple
+        :accept="accept"
+        :disabled="disabled"
+        @change="onChange"
+      />
 
-    <div class="grid grid-cols-4 gap-2">
-      <!-- Thumbnails (live) -->
-      <div
-        v-for="(f, i) in files"
-        :key="`${f.name}-${i}`"
-        class="group relative aspect-square overflow-hidden"
-        :style="{ borderRadius: 'var(--vf-radius-input)', background: 'var(--vf-bg-passive)' }"
-      >
-        <img :src="thumbUrl(f)" :alt="f.name" class="h-full w-full object-cover" />
-        <button
-          v-if="live"
-          type="button"
-          class="absolute top-1 right-1 cursor-pointer rounded-full bg-black/60 p-1 text-white opacity-0 transition group-hover:opacity-100"
-          :aria-label="`Remove ${f.name}`"
-          @click="removeAt(i)"
+      <div class="grid grid-cols-4 gap-2">
+        <!-- Thumbnails (live) -->
+        <div
+          v-for="(f, i) in files"
+          :key="`${f.name}-${i}`"
+          class="group relative aspect-square overflow-hidden"
+          :style="{ borderRadius: 'var(--vf-radius-input)', background: 'var(--vf-bg-passive)' }"
         >
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="h-3 w-3"><path d="M18 6 6 18M6 6l12 12" /></svg>
-        </button>
+          <img :src="thumbUrl(f)" :alt="f.name" class="h-full w-full object-cover" />
+          <button
+            v-if="live"
+            type="button"
+            class="absolute top-1 right-1 cursor-pointer rounded-full bg-black/60 p-1 text-white opacity-0 transition group-hover:opacity-100"
+            :aria-label="`Remove ${f.name}`"
+            @click="removeAt(i)"
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="h-3 w-3"><path d="M18 6 6 18M6 6l12 12" /></svg>
+          </button>
+        </div>
+
+        <!-- Add tile -->
+        <div
+          class="flex aspect-square flex-col items-center justify-center gap-1 text-center transition-colors"
+          :class="live && !disabled ? 'cursor-pointer' : ''"
+          :style="addTileStyle"
+          role="button"
+          :aria-label="'Add images'"
+          :tabindex="live && !disabled ? 0 : -1"
+          @click="openPicker()"
+          @keydown.enter="openPicker()"
+          @dragover.prevent="live && !disabled ? (dragOver = true) : undefined"
+          @dragleave="dragOver = false"
+          @drop.prevent="onDrop"
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" class="h-5 w-5" style="color: var(--vf-color-muted)"><path d="M12 5v14M5 12h14" /></svg>
+          <span class="text-[11px] leading-tight" style="color: var(--vf-color-placeholder)">Add images</span>
+        </div>
       </div>
 
-      <!-- Add tile -->
-      <div
-        class="flex aspect-square flex-col items-center justify-center gap-1 text-center transition-colors"
-        :class="live && !disabled ? 'cursor-pointer' : ''"
-        :style="addTileStyle"
-        role="button"
-        :aria-label="'Add images'"
-        :tabindex="live && !disabled ? 0 : -1"
-        @click="openPicker()"
-        @keydown.enter="openPicker()"
-        @dragover.prevent="live && !disabled ? (dragOver = true) : undefined"
-        @dragleave="dragOver = false"
-        @drop.prevent="onDrop"
-      >
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" class="h-5 w-5" style="color: var(--vf-color-muted)"><path d="M12 5v14M5 12h14" /></svg>
-        <span class="text-[11px] leading-tight" style="color: var(--vf-color-placeholder)">Add images</span>
-      </div>
+      <div v-if="str('description')" class="text-[13px]" style="color: var(--vf-color-muted)">{{ str('description') }}</div>
+      <div v-if="errors && errors.length" class="text-[13px]" style="color: var(--vf-danger)">{{ errors[0] }}</div>
+      <div v-if="str('after')" class="text-[13px]" style="color: var(--vf-color-muted)">{{ str('after') }}</div>
     </div>
-
-    <div v-if="str('description')" class="mt-1 text-[13px]" style="color: var(--vf-color-muted)">{{ str('description') }}</div>
-    <div v-if="errors && errors.length" class="mt-1 text-[13px]" style="color: var(--vf-danger)">{{ errors[0] }}</div>
-    <div v-if="str('after')" class="mt-1 text-[13px]" style="color: var(--vf-color-muted)">{{ str('after') }}</div>
   </div>
 </template>

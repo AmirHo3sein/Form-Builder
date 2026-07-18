@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import Tooltip from '@/components/common/Tooltip.vue'
 import {
   useFieldPreview,
   rowStyle,
@@ -33,6 +34,7 @@ const {
   firstError,
   current,
   labelPosition,
+  isRequired,
 } = useFieldPreview(props)
 
 /** Also serves email / number / password / url previews (they delegate here) */
@@ -67,14 +69,14 @@ function onInput(e: Event) {
     ]"
   >
     <label v-if="label" class="flex items-center gap-1.5 font-medium" :class="fieldLabelClass(labelPosition)" :style="labelStyle">
-      <span>{{ label }}</span>
-      <span
-        v-if="info"
-        :title="info"
-        class="inline-flex h-3.5 w-3.5 cursor-help items-center justify-center rounded-full text-[9px] font-bold"
-        style="background: var(--vf-bg-passive); color: var(--vf-color-muted)"
-        >?</span
-      >
+      <span>{{ label }}<span v-if="isRequired" class="ml-0.5" style="color: var(--vf-danger)">*</span></span>
+      <Tooltip v-if="info" :text="info">
+        <span
+          class="inline-flex h-3.5 w-3.5 cursor-help items-center justify-center rounded-full text-[9px] font-bold"
+          style="background: var(--vf-bg-passive); color: var(--vf-color-muted)"
+          >?</span
+        >
+      </Tooltip>
     </label>
 
     <div :class="fieldBodyClass(labelPosition)">

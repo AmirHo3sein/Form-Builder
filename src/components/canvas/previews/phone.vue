@@ -8,6 +8,9 @@ import {
   mutedStyle,
   labelStyle,
   errorStyle,
+  fieldWrapperClass,
+  fieldLabelClass,
+  fieldBodyClass,
   type PreviewProps,
 } from './_shared'
 
@@ -27,6 +30,7 @@ const {
   readonly,
   firstError,
   current,
+  labelPosition,
 } = useFieldPreview(props)
 
 interface Country {
@@ -87,9 +91,14 @@ function onInput(e: Event) {
 </script>
 
 <template>
-  <div :class="[!live && 'pointer-events-none select-none', disabled && 'opacity-60']">
-    <div v-if="before" class="mb-1" :style="mutedStyle">{{ before }}</div>
-    <label v-if="label" class="mb-1 flex items-center gap-1.5 font-medium" :style="labelStyle">
+  <div
+    :class="[
+      !live && 'pointer-events-none select-none',
+      disabled && 'opacity-60',
+      fieldWrapperClass(labelPosition),
+    ]"
+  >
+    <label v-if="label" class="flex items-center gap-1.5 font-medium" :class="fieldLabelClass(labelPosition)" :style="labelStyle">
       <span>{{ label }}</span>
       <span
         v-if="info"
@@ -99,7 +108,10 @@ function onInput(e: Event) {
         >?</span
       >
     </label>
-    <div v-if="between" class="mb-1" :style="mutedStyle">{{ between }}</div>
+
+    <div :class="fieldBodyClass(labelPosition)">
+    <div v-if="before" :style="mutedStyle">{{ before }}</div>
+    <div v-if="between" :style="mutedStyle">{{ between }}</div>
 
     <div class="vf-row relative flex items-stretch" :style="rowStyles">
       <button
@@ -168,9 +180,10 @@ function onInput(e: Event) {
       </ul>
     </div>
 
-    <div v-if="after" class="mt-1" :style="mutedStyle">{{ after }}</div>
-    <div v-if="description" class="mt-1" :style="mutedStyle">{{ description }}</div>
-    <div v-if="firstError" class="mt-1" :style="errorStyle">{{ firstError }}</div>
+    <div v-if="after" :style="mutedStyle">{{ after }}</div>
+    <div v-if="description" :style="mutedStyle">{{ description }}</div>
+    <div v-if="firstError" :style="errorStyle">{{ firstError }}</div>
+    </div>
   </div>
 </template>
 

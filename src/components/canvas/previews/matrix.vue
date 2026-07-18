@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import type { BuilderElement } from '@/types'
 import { useBuilderStore } from '@/stores/builder'
+import { fieldWrapperClass, fieldLabelClass, fieldBodyClass } from './_shared'
 
 const props = defineProps<{
   element: BuilderElement
@@ -63,6 +64,10 @@ const descriptionText = computed(() => {
   const d = props.element.schema.description
   return typeof d === 'string' ? d : ''
 })
+
+const labelPosition = computed(() =>
+  props.element.schema.labelPosition === 'left' ? 'left' : 'top',
+)
 
 /** In editor mode reflect schema.default so the preview looks realistic */
 const val = computed<Record<string, unknown>>(() => {
@@ -175,13 +180,15 @@ const textInputStyle = {
 </script>
 
 <template>
-  <div class="flex flex-col gap-1">
+  <div :class="fieldWrapperClass(labelPosition)">
     <label
       v-if="labelText"
       class="text-[14px] font-medium"
+      :class="fieldLabelClass(labelPosition)"
       :title="infoText || undefined"
     >{{ labelText }}</label>
 
+    <div :class="fieldBodyClass(labelPosition)">
     <div
       v-if="!rows.length || !cols.length"
       class="rounded border border-dashed px-3 py-4 text-center text-[13px]"
@@ -253,6 +260,7 @@ const textInputStyle = {
         {{ err }}
       </p>
     </template>
+    </div>
   </div>
 </template>
 

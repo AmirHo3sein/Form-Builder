@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import type { BuilderElement } from '@/types'
 import { useBuilderStore } from '@/stores/builder'
 import { normalizeItems, toValueArray } from './_items'
+import { fieldWrapperClass, fieldLabelClass, fieldBodyClass } from './_shared'
 
 const props = defineProps<{
   element: BuilderElement
@@ -25,6 +26,7 @@ const info = computed(() => (s.value.info as string) || '')
 const description = computed(() => (s.value.description as string) || '')
 const disabled = computed(() => !!s.value.disabled)
 const firstError = computed(() => props.errors?.[0])
+const labelPosition = computed(() => (s.value.labelPosition === 'left' ? 'left' : 'top'))
 
 const items = computed(() => normalizeItems(s.value.items))
 const selected = computed(() => toValueArray(props.live ? props.value : s.value.default))
@@ -43,10 +45,11 @@ function toggle(value: string) {
 </script>
 
 <template>
-  <div :class="{ 'opacity-60': disabled }">
+  <div :class="[{ 'opacity-60': disabled }, fieldWrapperClass(labelPosition)]">
     <label
       v-if="label"
-      class="mb-1 flex items-center gap-1.5 font-medium"
+      class="flex items-center gap-1.5 font-medium"
+      :class="fieldLabelClass(labelPosition)"
       style="font-size: 0.875rem; color: var(--vf-color-input)"
     >
       <span>{{ label }}</span>
@@ -58,60 +61,63 @@ function toggle(value: string) {
         >?</span
       >
     </label>
-    <div v-if="s.between" class="mb-1" style="font-size: var(--vf-font-size-small); color: var(--vf-color-muted)">{{ s.between }}</div>
-    <div v-if="s.before" class="mb-1" style="font-size: var(--vf-font-size-small); color: var(--vf-color-muted)">{{ s.before }}</div>
 
-    <div class="flex flex-col gap-1.5" :class="{ 'pointer-events-none': !live || disabled }">
-      <div
-        v-if="!items.length"
-        class="italic"
-        style="font-size: var(--vf-font-size-small); color: var(--vf-color-muted)"
-      >
-        No options
-      </div>
-      <label
-        v-for="item in items"
-        :key="item.value"
-        class="flex w-fit items-start gap-2"
-        :class="[live && !disabled ? 'cursor-pointer' : '']"
-        @click.prevent="toggle(item.value)"
-      >
-        <span
-          class="mt-0.5 inline-flex shrink-0 items-center justify-center border transition-colors"
-          :style="{
-            width: 'var(--vf-checkbox-size)',
-            height: 'var(--vf-checkbox-size)',
-            borderRadius: 'var(--vf-radius-checkbox)',
-            borderWidth: '1px',
-            background: isChecked(item.value) ? 'var(--vf-primary)' : 'var(--vf-bg-input)',
-            borderColor: isChecked(item.value) ? 'var(--vf-primary)' : 'var(--vf-border-color-input)',
-          }"
+    <div :class="fieldBodyClass(labelPosition)">
+      <div v-if="s.between" style="font-size: var(--vf-font-size-small); color: var(--vf-color-muted)">{{ s.between }}</div>
+      <div v-if="s.before" style="font-size: var(--vf-font-size-small); color: var(--vf-color-muted)">{{ s.before }}</div>
+
+      <div class="flex flex-col gap-1.5" :class="{ 'pointer-events-none': !live || disabled }">
+        <div
+          v-if="!items.length"
+          class="italic"
+          style="font-size: var(--vf-font-size-small); color: var(--vf-color-muted)"
         >
-          <svg
-            v-if="isChecked(item.value)"
-            viewBox="0 0 16 16"
-            class="h-[72%] w-[72%]"
-            fill="none"
-            stroke="var(--vf-color-on-primary)"
-            stroke-width="2.5"
-            stroke-linecap="round"
-            stroke-linejoin="round"
+          No options
+        </div>
+        <label
+          v-for="item in items"
+          :key="item.value"
+          class="flex w-fit items-start gap-2"
+          :class="[live && !disabled ? 'cursor-pointer' : '']"
+          @click.prevent="toggle(item.value)"
+        >
+          <span
+            class="mt-0.5 inline-flex shrink-0 items-center justify-center border transition-colors"
+            :style="{
+              width: 'var(--vf-checkbox-size)',
+              height: 'var(--vf-checkbox-size)',
+              borderRadius: 'var(--vf-radius-checkbox)',
+              borderWidth: '1px',
+              background: isChecked(item.value) ? 'var(--vf-primary)' : 'var(--vf-bg-input)',
+              borderColor: isChecked(item.value) ? 'var(--vf-primary)' : 'var(--vf-border-color-input)',
+            }"
           >
-            <path d="M3 8.5 6.5 12 13 4.5" />
-          </svg>
-        </span>
-        <span style="font-size: var(--vf-font-size); line-height: var(--vf-line-height); color: var(--vf-color-input)">
-          {{ item.label }}
-        </span>
-      </label>
-    </div>
+            <svg
+              v-if="isChecked(item.value)"
+              viewBox="0 0 16 16"
+              class="h-[72%] w-[72%]"
+              fill="none"
+              stroke="var(--vf-color-on-primary)"
+              stroke-width="2.5"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path d="M3 8.5 6.5 12 13 4.5" />
+            </svg>
+          </span>
+          <span style="font-size: var(--vf-font-size); line-height: var(--vf-line-height); color: var(--vf-color-input)">
+            {{ item.label }}
+          </span>
+        </label>
+      </div>
 
-    <div v-if="description" class="mt-1" style="font-size: var(--vf-font-size-small); color: var(--vf-color-muted)">
-      {{ description }}
+      <div v-if="description" style="font-size: var(--vf-font-size-small); color: var(--vf-color-muted)">
+        {{ description }}
+      </div>
+      <div v-if="firstError" style="font-size: var(--vf-font-size-small); color: var(--vf-danger)">
+        {{ firstError }}
+      </div>
+      <div v-if="s.after" style="font-size: var(--vf-font-size-small); color: var(--vf-color-muted)">{{ s.after }}</div>
     </div>
-    <div v-if="firstError" class="mt-1" style="font-size: var(--vf-font-size-small); color: var(--vf-danger)">
-      {{ firstError }}
-    </div>
-    <div v-if="s.after" class="mt-1" style="font-size: var(--vf-font-size-small); color: var(--vf-color-muted)">{{ s.after }}</div>
   </div>
 </template>

@@ -27,15 +27,28 @@ function toRules(v: unknown): string[] {
   return []
 }
 
+/**
+ * For boolean-valued elements (single checkbox, toggle) an unchecked value
+ * is `false`, which validation.ts's `isEmptyValue` does NOT treat as empty
+ * (matching Laravel's own `required` semantics — `false` is a valid,
+ * present value). A generic `required` rule therefore never fires for
+ * these types. `accepted` is the rule that actually means "must be
+ * checked/true", which is what a user toggling "Required" on a checkbox
+ * or toggle actually wants — use it instead for those element types.
+ */
+const BOOLEAN_TYPES = new Set(['checkbox', 'toggle'])
+const requiredRuleName = computed(() => (BOOLEAN_TYPES.has(props.element?.type ?? '') ? 'accepted' : 'required'))
+
 const rules = computed(() => toRules(props.schema.rules))
-const isRequired = computed(() => rules.value.includes('required'))
+const isRequired = computed(() => rules.value.includes(requiredRuleName.value))
 
 function toggleRequired() {
   const id = props.element?.id
   if (!id) return
+  const ruleName = requiredRuleName.value
   const next = isRequired.value
-    ? rules.value.filter((r) => r !== 'required')
-    : ['required', ...rules.value]
+    ? rules.value.filter((r) => r !== ruleName)
+    : [ruleName, ...rules.value]
   builder.updateSchema(id, { rules: next.length ? next : undefined })
 }
 
@@ -44,7 +57,7 @@ const ruleConditions = computed<Record<string, unknown>>(() => {
   return rc && typeof rc === 'object' && !Array.isArray(rc) ? (rc as Record<string, unknown>) : {}
 })
 
-const requiredCondition = computed(() => ruleConditions.value.required)
+const requiredCondition = computed(() => ruleConditions.value[requiredRuleName.value])
 const hasCondition = computed(
   () => requiredCondition.value !== undefined && requiredCondition.value !== null,
 )
@@ -62,14 +75,14 @@ function onSaveCondition(newValue: unknown) {
     newValue == null ||
     (Array.isArray(newValue) && newValue.length === 0) ||
     (typeof newValue === 'string' && !newValue.trim())
-  if (isEmpty) delete next.required
-  else next.required = newValue
+  if (isEmpty) delete next[requiredRuleName.value]
+  else next[requiredRuleName.value] = newValue
   writeRuleConditions(next)
 }
 
 function clearCondition() {
   const next = { ...ruleConditions.value }
-  delete next.required
+  delete next[requiredRuleName.value]
   writeRuleConditions(next)
 }
 

@@ -12,6 +12,23 @@ export interface PreviewProps {
 
 const str = (v: unknown): string => (typeof v === 'string' ? v : '')
 
+/** Rule tokens ('required', or 'min:8' etc.) → bare rule names. */
+function ruleNames(rules: unknown): string[] {
+  const list = Array.isArray(rules) ? rules : typeof rules === 'string' ? rules.split('|') : []
+  return list.map((r) => String(r).split(':')[0]!.trim())
+}
+
+/**
+ * True when the element's rules would actually block an empty/unchecked
+ * submission — 'required' for most elements, 'accepted' for
+ * checkbox/toggle (see RequiredToggleField.vue for why booleans use a
+ * different rule). Drives the required-asterisk shown next to the label.
+ */
+export function isRequiredSchema(schema: Record<string, unknown>): boolean {
+  const names = ruleNames(schema.rules)
+  return names.includes('required') || names.includes('accepted')
+}
+
 /**
  * Common schema accessors for field previews: label/info/placeholder,
  * decorators, addons, disabled/readonly and the currently displayed value.
@@ -40,6 +57,8 @@ export function useFieldPreview(props: PreviewProps) {
     current: computed(() => (props.live ? props.value : s.value.default)),
     /** 'top' (default, stacked) or 'left' (label beside the control) */
     labelPosition: computed<LabelPosition>(() => (s.value.labelPosition === 'left' ? 'left' : 'top')),
+    /** Whether to show the required-asterisk next to the label */
+    isRequired: computed(() => isRequiredSchema(s.value)),
   }
 }
 

@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import type { BuilderElement } from '@/types'
 import { useBuilderStore } from '@/stores/builder'
 import { schemaStr } from './_date'
+import { fieldWrapperClass, fieldLabelClass, fieldBodyClass } from './_shared'
 
 const props = defineProps<{
   element: BuilderElement
@@ -22,6 +23,7 @@ const labelText = computed(
 )
 const disabled = computed(() => s.value.disabled === true)
 const accept = computed(() => str('accept'))
+const labelPosition = computed(() => (s.value.labelPosition === 'left' ? 'left' : 'top'))
 
 const file = computed(() => (props.value instanceof File ? props.value : null))
 const dragOver = ref(false)
@@ -71,17 +73,57 @@ function clear() {
 </script>
 
 <template>
-  <div :class="disabled ? 'opacity-70' : ''">
-    <div v-if="str('before')" class="mb-1 text-[13px]" style="color: var(--vf-color-muted)">{{ str('before') }}</div>
+  <div :class="[disabled ? 'opacity-70' : '', fieldWrapperClass(labelPosition)]">
+    <div v-if="str('before')" class="text-[13px]" style="color: var(--vf-color-muted)">{{ str('before') }}</div>
 
-    <label v-if="labelText" class="mb-1 flex items-center gap-1 text-[14px] font-medium" style="color: var(--vf-color-input)">
+    <label v-if="labelText" class="flex items-center gap-1 text-[14px] font-medium" :class="fieldLabelClass(labelPosition)" style="color: var(--vf-color-input)">
       {{ labelText }}
       <span v-if="str('info')" :title="str('info')" class="inline-flex cursor-help" style="color: var(--vf-color-muted)">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="h-3.5 w-3.5"><circle cx="12" cy="12" r="10" /><path d="M12 16v-4M12 8h.01" /></svg>
       </span>
     </label>
 
-    <div v-if="str('between')" class="mb-1 text-[13px]" style="color: var(--vf-color-muted)">{{ str('between') }}</div>
+    <div :class="fieldBodyClass(labelPosition)">
+      <div v-if="str('between')" class="text-[13px]" style="color: var(--vf-color-muted)">{{ str('between') }}</div>
+
+      <!-- Selected file row (live) -->
+      <div v-if="live && file" class="flex items-center gap-2 px-3 py-2" :style="rowStyle">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="h-4 w-4 shrink-0" style="color: var(--vf-color-muted)"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><path d="M14 2v6h6" /></svg>
+        <span class="min-w-0 flex-1 truncate text-[13px]" style="color: var(--vf-color-input)">{{ file.name }}</span>
+        <span class="shrink-0 text-xs" style="color: var(--vf-color-muted)">{{ formatSize(file.size) }}</span>
+        <button
+          type="button"
+          class="shrink-0 cursor-pointer rounded p-0.5 transition hover:opacity-70"
+          style="color: var(--vf-color-muted)"
+          aria-label="Remove file"
+          @click="clear()"
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="h-4 w-4"><path d="M18 6 6 18M6 6l12 12" /></svg>
+        </button>
+      </div>
+
+      <!-- Drop zone -->
+      <div
+        v-else
+        class="flex flex-col items-center justify-center gap-1 px-4 py-6 text-center transition-colors"
+        :class="live && !disabled ? 'cursor-pointer' : ''"
+        :style="zoneStyle"
+        @click="openPicker()"
+        @dragover.prevent="live && !disabled ? (dragOver = true) : undefined"
+        @dragleave="dragOver = false"
+        @drop.prevent="onDrop"
+      >
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-6 w-6" style="color: var(--vf-color-muted)"><path d="M4 14.9A7 7 0 1 1 15.7 8h1.8a4.5 4.5 0 0 1 2.5 8.2" /><path d="M12 12v9" /><path d="m8 17 4-4 4 4" /></svg>
+        <div class="text-[13px]" style="color: var(--vf-color-muted)">
+          <span class="font-medium" style="color: var(--vf-primary)">Click to upload</span> or drag and drop
+        </div>
+        <div v-if="accept" class="text-xs" style="color: var(--vf-color-placeholder)">{{ accept }}</div>
+      </div>
+
+      <div v-if="str('description')" class="text-[13px]" style="color: var(--vf-color-muted)">{{ str('description') }}</div>
+      <div v-if="errors && errors.length" class="text-[13px]" style="color: var(--vf-danger)">{{ errors[0] }}</div>
+      <div v-if="str('after')" class="text-[13px]" style="color: var(--vf-color-muted)">{{ str('after') }}</div>
+    </div>
 
     <input
       v-if="live"
@@ -92,43 +134,5 @@ function clear() {
       :disabled="disabled"
       @change="onChange"
     />
-
-    <!-- Selected file row (live) -->
-    <div v-if="live && file" class="flex items-center gap-2 px-3 py-2" :style="rowStyle">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="h-4 w-4 shrink-0" style="color: var(--vf-color-muted)"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><path d="M14 2v6h6" /></svg>
-      <span class="min-w-0 flex-1 truncate text-[13px]" style="color: var(--vf-color-input)">{{ file.name }}</span>
-      <span class="shrink-0 text-xs" style="color: var(--vf-color-muted)">{{ formatSize(file.size) }}</span>
-      <button
-        type="button"
-        class="shrink-0 cursor-pointer rounded p-0.5 transition hover:opacity-70"
-        style="color: var(--vf-color-muted)"
-        aria-label="Remove file"
-        @click="clear()"
-      >
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="h-4 w-4"><path d="M18 6 6 18M6 6l12 12" /></svg>
-      </button>
-    </div>
-
-    <!-- Drop zone -->
-    <div
-      v-else
-      class="flex flex-col items-center justify-center gap-1 px-4 py-6 text-center transition-colors"
-      :class="live && !disabled ? 'cursor-pointer' : ''"
-      :style="zoneStyle"
-      @click="openPicker()"
-      @dragover.prevent="live && !disabled ? (dragOver = true) : undefined"
-      @dragleave="dragOver = false"
-      @drop.prevent="onDrop"
-    >
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-6 w-6" style="color: var(--vf-color-muted)"><path d="M4 14.9A7 7 0 1 1 15.7 8h1.8a4.5 4.5 0 0 1 2.5 8.2" /><path d="M12 12v9" /><path d="m8 17 4-4 4 4" /></svg>
-      <div class="text-[13px]" style="color: var(--vf-color-muted)">
-        <span class="font-medium" style="color: var(--vf-primary)">Click to upload</span> or drag and drop
-      </div>
-      <div v-if="accept" class="text-xs" style="color: var(--vf-color-placeholder)">{{ accept }}</div>
-    </div>
-
-    <div v-if="str('description')" class="mt-1 text-[13px]" style="color: var(--vf-color-muted)">{{ str('description') }}</div>
-    <div v-if="errors && errors.length" class="mt-1 text-[13px]" style="color: var(--vf-danger)">{{ errors[0] }}</div>
-    <div v-if="str('after')" class="mt-1 text-[13px]" style="color: var(--vf-color-muted)">{{ str('after') }}</div>
   </div>
 </template>

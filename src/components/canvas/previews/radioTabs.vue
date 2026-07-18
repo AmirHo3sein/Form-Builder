@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import type { BuilderElement } from '@/types'
 import { useBuilderStore } from '@/stores/builder'
 import { normalizeItems, sameValue } from './_items'
+import { fieldWrapperClass, fieldLabelClass, fieldBodyClass } from './_shared'
 
 const props = defineProps<{
   element: BuilderElement
@@ -25,6 +26,7 @@ const info = computed(() => (s.value.info as string) || '')
 const description = computed(() => (s.value.description as string) || '')
 const disabled = computed(() => !!s.value.disabled)
 const firstError = computed(() => props.errors?.[0])
+const labelPosition = computed(() => (s.value.labelPosition === 'left' ? 'left' : 'top'))
 
 const items = computed(() => normalizeItems(s.value.items))
 const current = computed(() => (props.live ? props.value : s.value.default))
@@ -58,10 +60,11 @@ function tabStyle(value: string, index: number) {
 </script>
 
 <template>
-  <div :class="{ 'opacity-60': disabled }">
+  <div :class="[{ 'opacity-60': disabled }, fieldWrapperClass(labelPosition)]">
     <label
       v-if="label"
-      class="mb-1 flex items-center gap-1.5 font-medium"
+      class="flex items-center gap-1.5 font-medium"
+      :class="fieldLabelClass(labelPosition)"
       style="font-size: 0.875rem; color: var(--vf-color-input)"
     >
       <span>{{ label }}</span>
@@ -73,38 +76,41 @@ function tabStyle(value: string, index: number) {
         >?</span
       >
     </label>
-    <div v-if="s.between" class="mb-1" style="font-size: var(--vf-font-size-small); color: var(--vf-color-muted)">{{ s.between }}</div>
-    <div v-if="s.before" class="mb-1" style="font-size: var(--vf-font-size-small); color: var(--vf-color-muted)">{{ s.before }}</div>
 
-    <div class="flex w-full" :class="{ 'pointer-events-none': !live || disabled }">
-      <div
-        v-if="!items.length"
-        class="italic"
-        style="font-size: var(--vf-font-size-small); color: var(--vf-color-muted)"
-      >
-        No options
+    <div :class="fieldBodyClass(labelPosition)">
+      <div v-if="s.between" style="font-size: var(--vf-font-size-small); color: var(--vf-color-muted)">{{ s.between }}</div>
+      <div v-if="s.before" style="font-size: var(--vf-font-size-small); color: var(--vf-color-muted)">{{ s.before }}</div>
+
+      <div class="flex w-full" :class="{ 'pointer-events-none': !live || disabled }">
+        <div
+          v-if="!items.length"
+          class="italic"
+          style="font-size: var(--vf-font-size-small); color: var(--vf-color-muted)"
+        >
+          No options
+        </div>
+        <button
+          v-for="(item, index) in items"
+          :key="item.value"
+          type="button"
+          :tabindex="live ? 0 : -1"
+          class="relative flex-1 truncate border text-center transition-colors"
+          :class="[live && !disabled ? 'cursor-pointer' : '']"
+          :style="tabStyle(item.value, index)"
+          style="font-size: var(--vf-font-size); line-height: var(--vf-line-height)"
+          @click="check(item.value)"
+        >
+          {{ item.label }}
+        </button>
       </div>
-      <button
-        v-for="(item, index) in items"
-        :key="item.value"
-        type="button"
-        :tabindex="live ? 0 : -1"
-        class="relative flex-1 truncate border text-center transition-colors"
-        :class="[live && !disabled ? 'cursor-pointer' : '']"
-        :style="tabStyle(item.value, index)"
-        style="font-size: var(--vf-font-size); line-height: var(--vf-line-height)"
-        @click="check(item.value)"
-      >
-        {{ item.label }}
-      </button>
-    </div>
 
-    <div v-if="description" class="mt-1" style="font-size: var(--vf-font-size-small); color: var(--vf-color-muted)">
-      {{ description }}
+      <div v-if="description" style="font-size: var(--vf-font-size-small); color: var(--vf-color-muted)">
+        {{ description }}
+      </div>
+      <div v-if="firstError" style="font-size: var(--vf-font-size-small); color: var(--vf-danger)">
+        {{ firstError }}
+      </div>
+      <div v-if="s.after" style="font-size: var(--vf-font-size-small); color: var(--vf-color-muted)">{{ s.after }}</div>
     </div>
-    <div v-if="firstError" class="mt-1" style="font-size: var(--vf-font-size-small); color: var(--vf-danger)">
-      {{ firstError }}
-    </div>
-    <div v-if="s.after" class="mt-1" style="font-size: var(--vf-font-size-small); color: var(--vf-color-muted)">{{ s.after }}</div>
   </div>
 </template>

@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import type { BuilderElement } from '@/types'
 import { useBuilderStore } from '@/stores/builder'
 import { normalizeItems, toValueArray } from './_items'
+import { fieldWrapperClass, fieldLabelClass, fieldBodyClass } from './_shared'
 
 const props = defineProps<{
   element: BuilderElement
@@ -31,6 +32,7 @@ const max = computed(() => {
   const m = Number(s.value.max)
   return Number.isFinite(m) && m > 0 ? m : Infinity
 })
+const labelPosition = computed(() => (s.value.labelPosition === 'left' ? 'left' : 'top'))
 
 const items = computed(() => normalizeItems(s.value.items))
 const selected = computed(() => toValueArray(props.live ? props.value : s.value.default))
@@ -101,10 +103,11 @@ const controlStyle = computed(() => ({
 </script>
 
 <template>
-  <div ref="root" :class="{ 'opacity-60': disabled }">
+  <div ref="root" :class="[{ 'opacity-60': disabled }, fieldWrapperClass(labelPosition)]">
     <label
       v-if="label"
-      class="mb-1 flex items-center gap-1.5 font-medium"
+      class="flex items-center gap-1.5 font-medium"
+      :class="fieldLabelClass(labelPosition)"
       style="font-size: 0.875rem; color: var(--vf-color-input)"
     >
       <span>{{ label }}</span>
@@ -116,8 +119,10 @@ const controlStyle = computed(() => ({
         >?</span
       >
     </label>
-    <div v-if="s.between" class="mb-1" style="font-size: var(--vf-font-size-small); color: var(--vf-color-muted)">{{ s.between }}</div>
-    <div v-if="s.before" class="mb-1" style="font-size: var(--vf-font-size-small); color: var(--vf-color-muted)">{{ s.before }}</div>
+
+    <div :class="fieldBodyClass(labelPosition)">
+    <div v-if="s.between" style="font-size: var(--vf-font-size-small); color: var(--vf-color-muted)">{{ s.between }}</div>
+    <div v-if="s.before" style="font-size: var(--vf-font-size-small); color: var(--vf-color-muted)">{{ s.before }}</div>
 
     <div class="relative">
       <div
@@ -217,12 +222,13 @@ const controlStyle = computed(() => ({
       </div>
     </div>
 
-    <div v-if="description" class="mt-1" style="font-size: var(--vf-font-size-small); color: var(--vf-color-muted)">
+    <div v-if="description" style="font-size: var(--vf-font-size-small); color: var(--vf-color-muted)">
       {{ description }}
     </div>
-    <div v-if="firstError" class="mt-1" style="font-size: var(--vf-font-size-small); color: var(--vf-danger)">
+    <div v-if="firstError" style="font-size: var(--vf-font-size-small); color: var(--vf-danger)">
       {{ firstError }}
     </div>
-    <div v-if="s.after" class="mt-1" style="font-size: var(--vf-font-size-small); color: var(--vf-color-muted)">{{ s.after }}</div>
+    <div v-if="s.after" style="font-size: var(--vf-font-size-small); color: var(--vf-color-muted)">{{ s.after }}</div>
+    </div>
   </div>
 </template>
