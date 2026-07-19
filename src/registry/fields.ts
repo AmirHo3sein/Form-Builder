@@ -259,7 +259,7 @@ export const fieldElements: ElementDefinition[] = [
   d({
     type: 'select', label: 'Select', description: 'Select input', icon: 'select',
     baseName: 'select',
-    defaultSchema: { type: 'select', label: '', placeholder: '', search: false, native: true, items: [...defaultItems] },
+    defaultSchema: { type: 'select', label: '', placeholder: '', search: false, native: false, items: [...defaultItems] },
     sections: [
       properties(),
       selectOptionsSection({ key: 'native', type: 'toggle', label: 'Native', info: 'Use the browser’s native select input.' }),

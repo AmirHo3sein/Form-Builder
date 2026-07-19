@@ -262,7 +262,12 @@ export function validateValue(
   }
 
   if (empty) {
-    if (has('nullable')) return []
+    // 'nullable' only means "other rules don't apply to an empty value" —
+    // which this branch already guarantees by construction. It must NOT
+    // suppress 'required'/'accepted': fields like Number/Email/URL ship
+    // with 'nullable' baked into their base rules, and toggling "Required"
+    // on prepends 'required' without stripping it, so an early return here
+    // would silently let required empty fields submit.
     if (has('required') && ruleApplies('required')) {
       errors.push(`The ${field} field is required.`)
     }
