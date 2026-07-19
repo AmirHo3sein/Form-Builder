@@ -113,6 +113,7 @@ export type ConfigFieldType =
   | 'requiredToggle' // dedicated Required on/off + "Edit conditions" row
   | 'minLength'  // dedicated 'min:N' rule editor (number input)
   | 'maxLength'  // dedicated 'max:N' rule editor (number input)
+  | 'dataSource' // List / JSON / Endpoint options source editor (select-family elements)
 
 export interface ConfigField {
   /** Path into element.schema (dot notation allowed) or special: 'name' */
@@ -125,6 +126,8 @@ export interface ConfigField {
   min?: number
   max?: number
   step?: number
+  /** Small uppercase subheading rendered above this field, grouping fields within one section (e.g. "SEARCH", "BEHAVIOR"). */
+  heading?: string
   /** Only show this config field when fn(schema) is true */
   visible?: (schema: Record<string, unknown>) => boolean
 }

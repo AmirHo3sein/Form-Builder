@@ -25,6 +25,7 @@ import DefaultField from './fields/DefaultField.vue'
 import RequiredToggleField from './fields/RequiredToggleField.vue'
 import MinLengthField from './fields/MinLengthField.vue'
 import MaxLengthField from './fields/MaxLengthField.vue'
+import DataSourceField from './fields/DataSourceField.vue'
 
 const builder = useBuilderStore()
 const ui = useUiStore()
@@ -51,6 +52,7 @@ const fieldComponents: Record<ConfigFieldType, Component> = {
   requiredToggle: RequiredToggleField,
   minLength: MinLengthField,
   maxLength: MaxLengthField,
+  dataSource: DataSourceField,
 }
 
 function sectionKey(section: ConfigSection): string {
@@ -123,16 +125,19 @@ function onUpdate(field: ConfigField, v: unknown) {
         v-if="!isCollapsed(section)"
         class="space-y-2.5 border-b border-chrome-700 px-3 py-3"
       >
-        <component
-          :is="fieldComponents[field.type]"
-          v-for="field in visibleFields(section)"
-          :key="`${field.type}:${field.key}`"
-          :field="field"
-          :value="fieldValue(field)"
-          :schema="el.schema"
-          :element="el"
-          @update:value="onUpdate(field, $event)"
-        />
+        <template v-for="field in visibleFields(section)" :key="`${field.type}:${field.key}`">
+          <div v-if="field.heading" class="pt-1 text-[10px] font-semibold tracking-wide text-chrome-500 uppercase first:pt-0">
+            {{ field.heading }}
+          </div>
+          <component
+            :is="fieldComponents[field.type]"
+            :field="field"
+            :value="fieldValue(field)"
+            :schema="el.schema"
+            :element="el"
+            @update:value="onUpdate(field, $event)"
+          />
+        </template>
         <p
           v-if="!visibleFields(section).length"
           class="text-[12px] text-chrome-400 italic"

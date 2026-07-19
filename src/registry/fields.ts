@@ -2,6 +2,7 @@ import type { ConfigField, ElementDefinition } from '@/types'
 import {
   properties, propertiesNoPlaceholder, data, options, decorators,
   decoratorsNoAddons, layout, validation, conditions, attributes,
+  selectOptionsSection, selectDataSection,
   TEXT_RULES, NUMBER_RULES, BOOLEAN_RULES, ARRAY_RULES, DATE_RULES, FILE_RULES,
 } from './helpers'
 
@@ -260,11 +261,10 @@ export const fieldElements: ElementDefinition[] = [
     baseName: 'select',
     defaultSchema: { type: 'select', label: '', placeholder: '', search: false, native: true, items: [...defaultItems] },
     sections: [
-      properties(
-        { key: 'native', type: 'toggle', label: 'Native', info: 'Use the browser’s native select input.' },
-        { key: 'search', type: 'toggle', label: 'Search', visible: (s) => !s.native },
-      ),
-      options(), data(), decoratorsNoAddons(), layout(), validation(TEXT_RULES), conditions(), attributes(),
+      properties(),
+      selectOptionsSection({ key: 'native', type: 'toggle', label: 'Native', info: 'Use the browser’s native select input.' }),
+      selectDataSection(),
+      decoratorsNoAddons(), layout(), validation(TEXT_RULES), conditions(), attributes(),
     ],
     rules: TEXT_RULES,
   }),
@@ -273,11 +273,10 @@ export const fieldElements: ElementDefinition[] = [
     baseName: 'multiselect',
     defaultSchema: { type: 'multiselect', label: '', placeholder: '', search: false, items: [...defaultItems], closeOnSelect: false },
     sections: [
-      properties(
-        { key: 'search', type: 'toggle', label: 'Search' },
-        { key: 'max', type: 'number', label: 'Max selections', min: -1 },
-      ),
-      options(), data(), decoratorsNoAddons(), layout(), validation(ARRAY_RULES), conditions(), attributes(),
+      properties(),
+      selectOptionsSection({ key: 'max', type: 'number', label: 'Max selections', min: -1 }),
+      selectDataSection(),
+      decoratorsNoAddons(), layout(), validation(ARRAY_RULES), conditions(), attributes(),
     ],
     rules: ARRAY_RULES,
   }),
@@ -286,11 +285,28 @@ export const fieldElements: ElementDefinition[] = [
     baseName: 'tags',
     defaultSchema: { type: 'tags', label: '', placeholder: '', search: true, create: false, items: [...defaultItems] },
     sections: [
-      properties(
-        { key: 'search', type: 'toggle', label: 'Search' },
-        { key: 'create', type: 'toggle', label: 'Allow creating options' },
-      ),
-      options(), data(), decoratorsNoAddons(), layout(), validation(ARRAY_RULES), conditions(), attributes(),
+      properties(),
+      {
+        key: 'options', label: 'Select options',
+        // Tags is a chip-input, not a dropdown-with-caret — only the
+        // fields that actually apply to that UI are offered here (no
+        // canDeselect/displayCaret/openDirection/truncate, which the
+        // shared selectOptionsSection() offers for select/multiselect).
+        fields: [
+          { key: 'search', type: 'toggle', label: 'Search', heading: 'Search' },
+          {
+            key: 'strictSearch', type: 'toggle', label: 'Strict search',
+            info: 'Match only options whose label starts with the query (instead of matching anywhere in it).',
+            visible: (s) => !!s.search,
+          },
+          { key: 'create', type: 'toggle', label: 'Allow new option', heading: 'Create option' },
+          { key: 'optionLimit', type: 'number', label: 'Option limit', min: 0, placeholder: 'no limit', heading: 'UI' },
+          { key: 'noOptionsText', type: 'text', label: 'No options text', heading: 'Texts', placeholder: 'default' },
+          { key: 'noResultsText', type: 'text', label: 'No results text', placeholder: 'default', visible: (s) => !!s.search },
+        ],
+      },
+      selectDataSection(),
+      decoratorsNoAddons(), layout(), validation(ARRAY_RULES), conditions(), attributes(),
     ],
     rules: ARRAY_RULES,
   }),

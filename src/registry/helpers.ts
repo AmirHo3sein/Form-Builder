@@ -82,6 +82,64 @@ export function options(label = 'Options', ...extra: ConfigField[]): ConfigSecti
   }
 }
 
+/**
+ * Shared "Select options" panel for select/multiselect/tags: search behavior,
+ * create-option, selection behavior, dropdown UI, and empty-state texts.
+ * `leading` inserts element-specific fields before the shared ones (e.g.
+ * 'Native' for select, 'Max selections' for multiselect).
+ */
+export function selectOptionsSection(...leading: ConfigField[]): ConfigSection {
+  return {
+    key: 'options',
+    label: 'Select options',
+    fields: [
+      ...leading,
+      { key: 'search', type: 'toggle', label: 'Search', heading: 'Search' },
+      {
+        key: 'strictSearch', type: 'toggle', label: 'Strict search',
+        info: 'Match only options whose label starts with the query (instead of matching anywhere in it).',
+        visible: (s) => !!s.search,
+      },
+      { key: 'trackBy', type: 'text', label: 'Track by key', placeholder: 'value', visible: (s) => !s.native },
+      { key: 'searchInputType', type: 'text', label: 'Input type', placeholder: 'search', visible: (s) => !!s.search },
+      { key: 'autocomplete', type: 'text', label: 'Autocomplete', placeholder: 'disabled', visible: (s) => !!s.search },
+      { key: 'create', type: 'toggle', label: 'Allow new option', heading: 'Create option', visible: (s) => !s.native },
+      { key: 'canDeselect', type: 'toggle', label: 'Can deselect', heading: 'Behavior', visible: (s) => !s.native },
+      { key: 'canClear', type: 'toggle', label: 'Can clear', visible: (s) => !s.native },
+      { key: 'closeOnSelect', type: 'toggle', label: 'Close on select', visible: (s) => !s.native },
+      { key: 'displayCaret', type: 'toggle', label: 'Display caret', heading: 'UI', visible: (s) => !s.native },
+      { key: 'truncate', type: 'toggle', label: 'Truncate', visible: (s) => !s.native },
+      {
+        key: 'openDirection', type: 'radiogroup', label: 'Open direction', visible: (s) => !s.native,
+        options: [
+          { value: '', label: 'Auto' },
+          { value: 'top', label: 'Top' },
+          { value: 'bottom', label: 'Bottom' },
+        ],
+      },
+      { key: 'optionLimit', type: 'number', label: 'Option limit', min: 0, placeholder: 'no limit' },
+      { key: 'noOptionsText', type: 'text', label: 'No options text', heading: 'Texts', placeholder: 'default' },
+      { key: 'noResultsText', type: 'text', label: 'No results text', placeholder: 'default', visible: (s) => !!s.search },
+    ],
+  }
+}
+
+/** Shared "Data" section for select/multiselect/tags: List/JSON/Endpoint source, default value, submit. */
+export function selectDataSection(): ConfigSection {
+  return {
+    key: 'data',
+    label: 'Data',
+    fields: [
+      { key: 'dataSource', type: 'dataSource', label: 'Data source' },
+      { key: 'default', type: 'default', label: 'Default value' },
+      {
+        key: 'submit', type: 'toggle', label: 'Submit',
+        info: 'Whether the value should be included in the submitted data.',
+      },
+    ],
+  }
+}
+
 export function decorators(...extra: ConfigField[]): ConfigSection {
   return {
     key: 'decorators',

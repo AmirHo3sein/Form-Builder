@@ -2,8 +2,10 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import type { BuilderElement } from '@/types'
 import { useBuilderStore } from '@/stores/builder'
-import { normalizeItems, toValueArray } from './_items'
-import { fieldWrapperClass, fieldLabelClass, fieldBodyClass } from './_shared'
+import { toValueArray } from './_items'
+import { useDataSourceItems, filterItems, limitItems } from './_selectCore'
+import { fieldWrapperClass, fieldLabelClass, fieldBodyClass, isRequiredSchema } from './_shared'
+import Tooltip from '@/components/common/Tooltip.vue'
 
 const props = defineProps<{
   element: BuilderElement
@@ -28,9 +30,14 @@ const placeholder = computed(() => (s.value.placeholder as string) || '')
 const disabled = computed(() => !!s.value.disabled)
 const firstError = computed(() => props.errors?.[0])
 const canCreate = computed(() => !!s.value.create)
+const strictSearch = computed(() => !!s.value.strictSearch)
+const optionLimit = computed(() => s.value.optionLimit)
+const noOptionsText = computed(() => (s.value.noOptionsText as string) || 'No options')
+const noResultsText = computed(() => (s.value.noResultsText as string) || 'No results found')
 const labelPosition = computed(() => (s.value.labelPosition === 'left' ? 'left' : 'top'))
+const isRequired = computed(() => isRequiredSchema(s.value))
 
-const items = computed(() => normalizeItems(s.value.items))
+const { items, itemsLoading, itemsError } = useDataSourceItems(s)
 const selected = computed(() => toValueArray(props.live ? props.value : s.value.default))
 
 function labelFor(value: string) {
@@ -44,11 +51,7 @@ const open = ref(false)
 const query = ref('')
 
 const available = computed(() => items.value.filter((i) => !selected.value.includes(i.value)))
-const filtered = computed(() => {
-  const q = query.value.trim().toLowerCase()
-  if (!q) return available.value
-  return available.value.filter((i) => i.label.toLowerCase().includes(q))
-})
+const filtered = computed(() => limitItems(filterItems(available.value, query.value, strictSearch.value), optionLimit.value))
 
 function focusInput() {
   if (!props.live || disabled.value) return
@@ -117,14 +120,14 @@ const tagStyle = {
       :class="fieldLabelClass(labelPosition)"
       style="font-size: 0.875rem; color: var(--vf-color-input)"
     >
-      <span>{{ label }}</span>
-      <span
-        v-if="info"
-        :title="info"
-        class="inline-flex h-3.5 w-3.5 cursor-help items-center justify-center rounded-full text-[9px] font-bold"
-        style="background: var(--vf-bg-passive); color: var(--vf-color-muted)"
-        >?</span
-      >
+      <span>{{ label }}<span v-if="isRequired" class="ml-0.5" style="color: var(--vf-danger)">*</span></span>
+      <Tooltip v-if="info" :text="info">
+        <span
+          class="inline-flex h-3.5 w-3.5 cursor-help items-center justify-center rounded-full text-[9px] font-bold"
+          style="background: var(--vf-bg-passive); color: var(--vf-color-muted)"
+          >?</span
+        >
+      </Tooltip>
     </label>
 
     <div :class="fieldBodyClass(labelPosition)">
@@ -193,30 +196,38 @@ const tagStyle = {
         style="background: var(--vf-bg-input); border: 1px solid var(--vf-border-color-input); border-radius: var(--vf-radius-input)"
       >
         <div class="max-h-56 overflow-auto py-1">
-          <div
-            v-for="item in filtered"
-            :key="item.value"
-            class="cursor-pointer truncate px-3 py-1.5 transition-colors hover:bg-[var(--vf-bg-selected)]"
-            :style="{ fontSize: 'var(--vf-font-size)', color: 'var(--vf-color-input)' }"
-            @click="add(item.value)"
-          >
-            {{ item.label }}
+          <div v-if="itemsLoading" class="px-3 py-1.5 italic" style="font-size: var(--vf-font-size-small); color: var(--vf-color-muted)">
+            Loading…
           </div>
-          <div
-            v-if="query.trim() && canCreate"
-            class="cursor-pointer truncate px-3 py-1.5 transition-colors hover:bg-[var(--vf-bg-selected)]"
-            :style="{ fontSize: 'var(--vf-font-size)', color: 'var(--vf-color-input)' }"
-            @click="onEnter"
-          >
-            Create “{{ query.trim() }}”
+          <div v-else-if="itemsError" class="px-3 py-1.5" style="font-size: var(--vf-font-size-small); color: var(--vf-danger)">
+            {{ itemsError }}
           </div>
-          <div
-            v-else-if="!filtered.length"
-            class="px-3 py-1.5 italic"
-            style="font-size: var(--vf-font-size-small); color: var(--vf-color-muted)"
-          >
-            No options found
-          </div>
+          <template v-else>
+            <div
+              v-for="item in filtered"
+              :key="item.value"
+              class="cursor-pointer truncate px-3 py-1.5 transition-colors hover:bg-[var(--vf-bg-selected)]"
+              :style="{ fontSize: 'var(--vf-font-size)', color: 'var(--vf-color-input)' }"
+              @click="add(item.value)"
+            >
+              {{ item.label }}
+            </div>
+            <div
+              v-if="query.trim() && canCreate"
+              class="cursor-pointer truncate px-3 py-1.5 transition-colors hover:bg-[var(--vf-bg-selected)]"
+              :style="{ fontSize: 'var(--vf-font-size)', color: 'var(--vf-color-input)' }"
+              @click="onEnter"
+            >
+              Create “{{ query.trim() }}”
+            </div>
+            <div
+              v-else-if="!filtered.length"
+              class="px-3 py-1.5 italic"
+              style="font-size: var(--vf-font-size-small); color: var(--vf-color-muted)"
+            >
+              {{ available.length ? noResultsText : noOptionsText }}
+            </div>
+          </template>
         </div>
       </div>
     </div>
